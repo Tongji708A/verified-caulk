@@ -25,12 +25,16 @@ We constructed the first independent, zero-`sorry` Lean 4.31.0 (`mathlib v4.31.0
 
 Total machine-checked declarations audited: **43** (`0` `sorry`, `autoImplicit = false`, `relaxedAutoImplicit = false`, `-DwarningAsError=true`).
 
-## Specification Nuances Found & Formalization Refinements
+## Open Problems Encountered During Verification & Our Solutions
 
-During mechanization, subtle specification details in pen-and-paper arguments were surfaced and formally tightened:
+During Lean 4 mechanization of Caulk's position-hiding lookup argument, two edge-case verification problems surfaced and were resolved:
 
-1. **Non-zero blinding invertibility (`PositionHidingCoset.lean`)**: If a malicious prover sets the coset blinding factor `a = 0`, `∏ (X - a ω_i)` collapses trivially to `X^m` regardless of table positions; our formalization makes the explicit unit witness `a * a_inv = 1` (`a ≠ 0` enforced in Caulk's `Σ`-protocol) a structural precondition of blinded root recovery.
-2. **Multiplicity collapse under duplicate indices (`SubtableVanishing.lean`, `SubtableQuotientLink.lean`)**: Our formalization highlights that `Z_I(X) = ∏_{i ∈ S} (X - ω_i)` over the deduplicated active set `S` suffices for pointwise `C(ω_i) = C_I(ω_i)` agreement even when the lookup vector queries the same table entry multiple times.
+1. **Zero-Blinder Degeneracy Attack `a = 0` on Position-Hiding Cosets ([`PositionHidingCoset.lean`](VerifiedCaulk/PositionHidingCoset.lean))**:
+   - **Open Problem During Verification**: Caulk hides the active `m`-element subtable `I` by shifting roots to `z_I(X) = ∏_{i ∈ I} (X - a ω_i)`. During mechanization, setting `a = 0` collapses `z_I(X)` to `X^m` independently of the secret embedding (`zero_blinder_degeneracy_witness`, `zero_blinder_independent_of_embedding`), erasing all subtable membership structure.
+   - **Our Solution**: We make an explicit multiplicative inverse witness `a * a_inv = 1` a structural precondition of blinded root characterization (`blinded_root_characterization`, `blinded_vanish_unscale`), formally linking the `a ≠ 0` `Σ`-protocol check to subtable soundness.
+2. **Duplicate Lookup Queries vs. Square-Free Subtable Vanishing Polynomials ([`SubtableQuotientLink.lean`](VerifiedCaulk/SubtableQuotientLink.lean))**:
+   - **Open Problem During Verification**: A batch of `m` witness lookups frequently queries the same table entry multiple times; repeating linear factors `(X - ω_i)^k` would inflate degree and break simple root-of-unity checks.
+   - **Our Solution**: We prove that defining `Z_I(X)` over the deduplicated active index `Finset` suffices for pointwise `C(v_j) = C_I(v_j)` lookup agreement even under arbitrary query multiplicities (`duplicate_query_dedup_sound`, `blinded_subtable_lookup_agreement`).
 
 ## Scope
 
